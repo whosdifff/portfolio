@@ -7,6 +7,10 @@ import Album from '@/components/Album'
 import Experience from '@/components/Experience'
 import Reveal from '@/components/Reveal'
 import Viewer from '@/components/Viewer'
+import Intro from '@/components/Intro'
+import Extras from '@/components/Extras'
+import Terminal from '@/components/Terminal'
+import { Band, FilmRoll } from '@/components/Motion'
 import { Squeeze } from '@/components/Fx'
 import { profile, heroImages, projects, photos, experience } from '@/lib/data'
 
@@ -17,11 +21,14 @@ export default function Home() {
   return (
     <>
       <Header name={name} />
+      <Intro first={profile.first} last={profile.last} />
+      <Extras />
       <Viewer />
       <main>
         <Hero profile={profile} images={heroImages} />
         <About profile={profile} />
-        <section id="work" className={`${wrap} scroll-mt-16`}>
+        <div className="overflow-x-clip py-4"><Band words={['Photography', 'Code', 'Cybersecurity']} /></div>
+        <section id="work" className={`${wrap} scroll-mt-16 overflow-x-clip`}>
           <SectionTitle n={2} caption={String(profile.year)}>Selected Works</SectionTitle>
           <Work projects={projects} />
         </section>
@@ -29,6 +36,7 @@ export default function Home() {
 <SectionTitle n={3} caption={<>Select a photo to open the album. Use the arrow keys or swipe to browse. Visit <a href="https://www.instagram.com/itu.hadif" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-ink">@itu.hadif</a> on Instagram.</>}>Photography</SectionTitle>
           <Album photos={photos} />
         </section>
+        <FilmRoll photos={photos} />
         <section id="experience" className={`${wrap} scroll-mt-16`}>
           <SectionTitle n={4} caption="Where I’m learning and what I practise.">Experience</SectionTitle>
           <Experience items={experience} />
@@ -40,6 +48,7 @@ export default function Home() {
             <div className="mt-16 flex flex-wrap gap-6 border-t border-line pt-6 text-sm">
               {profile.links.map((l) => <a key={l.label} href={l.href} className="underline-offset-4 hover:underline">{l.label}</a>)}
               <span className="ml-auto text-muted">© {profile.year} {name}, {profile.location}</span>
+              <Terminal profile={profile} projects={projects} />
             </div>
           </Reveal>
         </section>

@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pixels, useScrollFx } from './Fx'
+import { Shutter } from './Motion'
 import { AnimatePresence, motion } from 'framer-motion'
 
 export default function Album({ photos }) {
@@ -58,6 +59,7 @@ export default function Album({ photos }) {
           <motion.div role="dialog" aria-modal="true" aria-label="Photo album"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex flex-col bg-bg/95 backdrop-blur-md">
+            <Shutter />
             <div className="flex items-center justify-between px-6 py-4 text-sm">
               <span className="text-muted tabular-nums">{i + 1} of {photos.length}</span>
               <button onClick={() => setI(null)} className="rounded-full border border-line px-4 py-1.5 transition hover:bg-accent hover:text-black">Close</button>

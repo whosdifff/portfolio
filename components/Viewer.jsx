@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { Shutter } from './Motion'
 
 // Opens any <img data-view="group"> full screen. Images in one group can be browsed.
 export default function Viewer() {
@@ -40,6 +41,7 @@ export default function Viewer() {
       className="m-0 h-full max-h-full w-full max-w-full touch-pan-y flex-col items-center justify-center gap-4 bg-black/95 p-4 text-white open:flex">
       {item && (
         <>
+          <Shutter />
           <button onClick={() => dialog.current.close()} className={`${btn} absolute right-4 top-4`}>Close</button>
           <img src={item.src} alt={item.alt} draggable={false} className="max-h-[70vh] max-w-full object-contain" />
           <div className="flex items-center gap-4">
