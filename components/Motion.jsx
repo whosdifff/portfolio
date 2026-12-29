@@ -1,27 +1,37 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import { band } from '@/lib/band'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Moving text band that speeds up as you scroll
-export function Band({ words }) {
+// Moving text band. Settings are in lib/band.js
+export function Band() {
   const run = useRef(null)
+  const { words, separator, background, color, speed, scrollBoost, tilt } = band
   useEffect(() => {
     if (still()) return
-    let x = 0, last = scrollY, boost = 0, id
+    let x = 0, last = scrollY, boost = 0, id = 0, width = 1
     const tick = () => {
       boost = boost * 0.92 + Math.abs(scrollY - last) * 0.12
       last = scrollY
-      x = (x + 1 + Math.min(boost, 18)) % (run.current.offsetWidth / 8 || 1)
-      run.current.style.transform = `translateX(${-x}px)`
+      x = (x + speed + (scrollBoost ? Math.min(boost, 18) : 0)) % width
+      run.current.style.transform = `translate3d(${-x}px, 0, 0)`
       id = requestAnimationFrame(tick)
     }
-    tick()
-    return () => cancelAnimationFrame(id)
-  }, [])
+    // only animate while the band is on screen
+    const o = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(id)
+      if (!e.isIntersecting) return
+      width = run.current.offsetWidth / 8 || 1
+      last = scrollY
+      tick()
+    })
+    o.observe(run.current.parentElement)
+    return () => { o.disconnect(); cancelAnimationFrame(id) }
+  }, [speed, scrollBoost])
   return (
-    <div aria-label={words.join(', ')} className="-ml-[2%] mt-16 w-[104%] -rotate-[1.5deg] overflow-hidden whitespace-nowrap bg-accent py-3.5 text-[clamp(24px,5vw,52px)] font-semibold tracking-tight text-black">
-      <div ref={run} aria-hidden="true" className="inline-block">{`${words.join(' ■ ')} ■ `.repeat(8)}</div>
+    <div aria-label={words.join(', ')} style={{ background, color, rotate: `${tilt}deg` }} className="-ml-[2%] mt-16 w-[104%] overflow-hidden whitespace-nowrap py-3.5 text-[clamp(24px,5vw,52px)] font-semibold tracking-tight">
+      <div ref={run} aria-hidden="true" className="inline-block">{`${words.join(` ${separator} `)} ${separator} `.repeat(8)}</div>
     </div>
   )
 }
@@ -48,8 +58,12 @@ export function FilmRoll({ photos }) {
       }
       id = requestAnimationFrame(step)
     }
-    if (!still()) step()
-    return () => { cancelAnimationFrame(id); Object.entries(events).forEach(([n, f]) => film.removeEventListener(n, f)) }
+    const o = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(id)
+      if (e.isIntersecting && !still()) { pos = film.scrollLeft; step() }
+    })
+    o.observe(film)
+    return () => { o.disconnect(); cancelAnimationFrame(id); Object.entries(events).forEach(([n, f]) => film.removeEventListener(n, f)) }
   }, [])
   return (
     <div ref={ref} tabIndex={0} aria-label="Film roll, scroll sideways" className="film">

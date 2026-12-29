@@ -3,14 +3,19 @@ import { useEffect, useRef, useState } from 'react'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const touch = () => window.matchMedia('(pointer: coarse)').matches
+
 // Runs fn on scroll and resize, unless the visitor asked for reduced motion
 export function useScrollFx(fn, deps = []) {
   useEffect(() => {
     if (still()) return
+    // at most once per screen frame, so scrolling stays smooth
+    let id = 0
+    const run = () => { if (!id) id = requestAnimationFrame(() => { id = 0; fn() }) }
     fn()
-    window.addEventListener('scroll', fn, { passive: true })
-    window.addEventListener('resize', fn)
-    return () => { window.removeEventListener('scroll', fn); window.removeEventListener('resize', fn) }
+    window.addEventListener('scroll', run, { passive: true })
+    window.addEventListener('resize', run)
+    return () => { cancelAnimationFrame(id); window.removeEventListener('scroll', run); window.removeEventListener('resize', run) }
   }, deps)
 }
 
@@ -18,7 +23,7 @@ export function useScrollFx(fn, deps = []) {
 export function Squeeze({ text }) {
   const ref = useRef(null)
   useEffect(() => {
-    if (still()) return
+    if (still() || touch()) return
     const move = (e) => [...ref.current.children].forEach((el) => {
       const b = el.getBoundingClientRect()
       const f = Math.max(0, 1 - Math.hypot(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2) / (b.height * 0.9))
@@ -52,6 +57,7 @@ export function PixelTrail() {
             if ((1 - Math.hypot(i * S - q.x, j * S - q.y) / r) * life * 1.8 > (B[(i & 3) + (j & 3) * 4] + 0.5) / 16) g.fillRect(i * S, j * S, S, S)
       }
       raf = trail.length ? requestAnimationFrame(draw) : 0
+      if (!raf) cv.style.visibility = 'hidden'
     }
     const move = (e) => {
       const b = box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, t = performance.now()
@@ -60,13 +66,14 @@ export function PixelTrail() {
       for (let i = 1; i <= n; i++) trail.push({ x: last.x + ((x - last.x) * i) / (n + 1), y: last.y + ((y - last.y) * i) / (n + 1), t })
       trail.push({ x, y, t })
       trail = trail.slice(-60)
+      cv.style.visibility = 'visible'
       if (!raf) raf = requestAnimationFrame(draw)
     }
     box.addEventListener('pointermove', move)
     box.addEventListener('pointerdown', move)
     return () => { cancelAnimationFrame(raf); box.removeEventListener('pointermove', move); box.removeEventListener('pointerdown', move) }
   }, [])
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 h-full w-full mix-blend-difference" />
+  return <canvas ref={ref} aria-hidden="true" style={{ visibility: 'hidden' }} className="pointer-events-none absolute inset-0 z-20 h-full w-full mix-blend-difference" />
 }
 
 export function useInView() {
@@ -83,12 +90,22 @@ export function useInView() {
 // Image builds in from small square blocks
 export function Pixels({ children, className = '' }) {
   const [ref, on] = useInView()
+  const [size, setSize] = useState([10, 8]) // columns, rows
+  const [done, setDone] = useState(false)
+  useEffect(() => { if (!touch()) setSize([24, 18]) }, [])
+  useEffect(() => {
+    if (!on) return
+    const t = setTimeout(() => setDone(true), 1200)
+    return () => clearTimeout(t)
+  }, [on])
   return (
     <div ref={ref} className={`relative overflow-hidden bg-line ${className}`}>
       {children}
-      <div aria-hidden="true" className={`pixels ${on ? 'on' : ''}`}>
-        {Array.from({ length: 432 }, (_, i) => <i key={i} style={{ transitionDelay: `${((i * 137) % 432) / 600}s` }} />)}
-      </div>
+      {!done && (
+        <div aria-hidden="true" className={`pixels ${on ? 'on' : ''}`} style={{ gridTemplateColumns: `repeat(${size[0]}, 1fr)`, gridTemplateRows: `repeat(${size[1]}, 1fr)` }}>
+          {Array.from({ length: size[0] * size[1] }, (_, i) => <i key={i} style={{ transitionDelay: `${((i * 137) % (size[0] * size[1])) / (size[0] * size[1] * 1.4)}s` }} />)}
+        </div>
+      )}
     </div>
   )
 }

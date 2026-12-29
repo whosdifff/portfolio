@@ -11,6 +11,7 @@ import Intro from '@/components/Intro'
 import Extras from '@/components/Extras'
 import Terminal from '@/components/Terminal'
 import { Band, FilmRoll } from '@/components/Motion'
+import { band } from '@/lib/band'
 import { Squeeze } from '@/components/Fx'
 import { profile, heroImages, projects, photos, experience } from '@/lib/data'
 
@@ -27,7 +28,7 @@ export default function Home() {
       <main>
         <Hero profile={profile} images={heroImages} />
         <About profile={profile} />
-        <div className="overflow-x-clip py-4"><Band words={['Photography', 'Code', 'Cybersecurity']} /></div>
+        {band.show && <div className="overflow-x-clip py-4"><Band /></div>}
         <section id="work" className={`${wrap} scroll-mt-16 overflow-x-clip`}>
           <SectionTitle n={2} caption={String(profile.year)}>Selected Works</SectionTitle>
           <Work projects={projects} />
